@@ -3,10 +3,12 @@ import React, { useState, useRef, useEffect } from "react";
 import Cell from "./components/Cell.jsx";
 
 export default function App() {
-    const [config, setConfig] = useState({ width: 40, height: 20, cellSize: 25, delay: 200, border: true, iterations: true });
+    const [config, setConfig] = useState({ width: 40, height: 15, cellSize: 25, delay: 200, border: true, iterations: true });
     const [board, setBoard] = useState(createBoard);
     const [isRunning, setIsRunning] = useState(false);
     const iterations = useRef(0);
+
+    const neighborOffsets = [-1, 1, -config.width, +config.width, -config.width - 1, -config.width + 1, config.width - 1, config.width + 1];
 
     useEffect(() => {
         if (isRunning) {
@@ -35,17 +37,10 @@ export default function App() {
         iterations.current = iterations.current + 1;
 
         setBoard((prevBoard) => {
-            const nextBoard = prevBoard.map((e, i, a) => {
-                const neighbors = [a[i - width - 1], a[i - width], a[i - width + 1], a[i - 1], a[i + 1], a[i + width - 1], a[i + width], a[i + width + 1]];
-                const nAliveLength = neighbors.filter((e) => e === true).length;
-                const currState = e;
-
-                if (currState === true && (nAliveLength === 2 || nAliveLength === 3)) return true;
-                if (currState === true && nAliveLength <= 1) return false;
-                if (currState === true && nAliveLength >= 4) return false;
-                if (currState === false && nAliveLength === 3) return true;
-
-                return false;
+            const nextBoard = prevBoard.map((cell, i, a) => {
+                const nAlive = neighborOffsets.reduce((sum, offset) => sum + (a[i + offset] ? 1 : 0), 0);
+                if (cell) return nAlive === 2 || nAlive === 3;
+                return nAlive === 3;
             });
 
             return nextBoard;
@@ -59,6 +54,17 @@ export default function App() {
 
     function stop() {
         setIsRunning(false);
+    }
+
+    function random() {
+        const width = config.width;
+        const height = config.height;
+
+        setBoard(() => {
+            return Array(width * height)
+                .fill(null)
+                .map(() => Math.random() > 0.6);
+        });
     }
 
     function reset() {
@@ -109,6 +115,9 @@ export default function App() {
                     </button>
                     <button onClick={reset} disabled={isRunning}>
                         Reset
+                    </button>
+                    <button onClick={random} disabled={isRunning}>
+                        Random
                     </button>
                 </div>
                 <div>
